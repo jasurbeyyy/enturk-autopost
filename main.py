@@ -270,15 +270,25 @@ async def run_republish(s: Settings, draft_id: int | None) -> None:
 
 
 async def run_announce(s: Settings, folder: str) -> None:
-    """elon/<papka>/post.jpg + caption.html ni kanalga chiqaradi (bazaga yozmaydi)."""
+    """elon/<papka>/ dagi e'lonni kanalga chiqaradi (bazaga yozmaydi).
+
+    Papkada PDF bo'lsa — PDF fayl sifatida (caption.html tag yozuv, thumb.jpg muqova rasmchasi);
+    aks holda post.jpg rasm sifatida, caption.html bilan.
+    """
     from enturk.telegram_api import TelegramAPI
     d = Path(folder) if Path(folder).is_absolute() else Path(__file__).resolve().parent / "elon" / folder
-    image, caption = (d / "post.jpg").read_bytes(), (d / "caption.html").read_text(encoding="utf-8").strip()
+    caption = (d / "caption.html").read_text(encoding="utf-8").strip()
+    pdfs = sorted(d.glob("*.pdf"))
     if not s.bot_token:
         raise SystemExit("TELEGRAM_BOT_TOKEN kerak (GitHub Secrets)")
     tg = TelegramAPI(s.bot_token)
     try:
-        m = await tg.send_photo(s.channel, image, caption)
+        if pdfs:
+            thumb = d / "thumb.jpg"
+            m = await tg.send_document(s.channel, pdfs[0].read_bytes(), pdfs[0].name, caption,
+                                       thumb.read_bytes() if thumb.exists() else None)
+        else:
+            m = await tg.send_photo(s.channel, (d / "post.jpg").read_bytes(), caption)
         print(f"Kanalga chiqdi: {d.name} → {s.channel} (xabar {m['message_id']})")
         for admin in s.admin_ids:
             await tg.send_message(admin, f"✅ <b>E'lon kanalga chiqdi</b> ({d.name})")

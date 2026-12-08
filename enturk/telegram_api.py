@@ -57,6 +57,14 @@ class TelegramAPI:
         return await self._call("sendPhoto", {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML"},
                                 files={"photo": ("post.jpg", photo, "image/jpeg")})
 
+    async def send_document(self, chat_id, document: bytes, filename: str, caption: str,
+                            thumbnail: bytes | None = None) -> dict:
+        files = {"document": (filename, document, "application/octet-stream")}
+        if thumbnail:
+            files["thumbnail"] = ("thumb.jpg", thumbnail, "image/jpeg")
+        return await self._call("sendDocument", {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML"},
+                                files=files)
+
     async def send_audio(self, chat_id, audio: bytes, title: str, performer: str = "Jasur | Turk tili") -> dict:
         return await self._call("sendAudio", {"chat_id": chat_id, "title": title, "performer": performer},
                                 files={"audio": ("enturk.mp3", audio, "audio/mpeg")})
