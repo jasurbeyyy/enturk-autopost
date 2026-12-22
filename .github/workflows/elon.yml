@@ -1,0 +1,43 @@
+name: E'lon (faqat qo'lda)
+
+# Faqat qo'lda ishga tushiriladi: elon/<papka> dagi bitta faylni kanalga yuboradi.
+# Jadval (schedule) yo'q, kunlik avtopostlarga aloqasi yo'q.
+on:
+  workflow_dispatch:
+    inputs:
+      elon:
+        description: "elon/ ichidagi papka nomi"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: enturk-elon
+  cancel-in-progress: false
+
+jobs:
+  elon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
+      CHANNEL_ID: ${{ vars.CHANNEL_ID || '@jasurturktili' }}
+      DATA_DIR: state
+      TZ: Asia/Tashkent
+      ELON: ${{ inputs.elon }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Papkani tekshirish
+        run: |
+          [[ "$ELON" =~ ^[a-z0-9-]+$ ]] || { echo "Papka nomi noto'g'ri"; exit 1; }
+          test -f "elon/$ELON/caption.html"
+      - name: Kanalga yuborish
+        run: python main.py --announce "$ELON"
