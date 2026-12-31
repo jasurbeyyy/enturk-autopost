@@ -57,6 +57,14 @@ class TelegramAPI:
         return await self._call("sendPhoto", {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML"},
                                 files={"photo": ("post.jpg", photo, "image/jpeg")})
 
+    async def send_album(self, chat_id, photos: list[bytes], caption: str) -> list[dict]:
+        """2–10 ta rasmni bitta karusel (albom) qilib yuboradi; yozuv birinchi rasmda.
+        Takror chiqib ketmasligi uchun qayta urinilmaydi."""
+        media = [{"type": "photo", "media": f"attach://p{i}"} for i in range(len(photos))]
+        media[0] |= {"caption": caption, "parse_mode": "HTML"}
+        return await self._call("sendMediaGroup", {"chat_id": chat_id, "media": media}, attempts=1,
+                                files={f"p{i}": (f"p{i}.jpg", b, "image/jpeg") for i, b in enumerate(photos)})
+
     async def send_document(self, chat_id, document: bytes, filename: str, caption: str,
                             thumbnail: bytes | None = None) -> dict:
         files = {"document": (filename, document, "application/octet-stream")}

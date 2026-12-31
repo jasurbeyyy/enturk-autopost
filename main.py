@@ -273,12 +273,13 @@ async def run_announce(s: Settings, folder: str) -> None:
     """elon/<papka>/ dagi e'lonni kanalga chiqaradi (bazaga yozmaydi).
 
     Papkada PDF bo'lsa — PDF fayl sifatida (caption.html tag yozuv, thumb.jpg muqova rasmchasi);
-    aks holda post.jpg rasm sifatida, caption.html bilan.
+    slayd_1.jpg, slayd_2.jpg… bo'lsa — bitta karusel (albom); aks holda post.jpg rasm sifatida, caption.html bilan.
     """
     from enturk.telegram_api import TelegramAPI
     d = Path(folder) if Path(folder).is_absolute() else Path(__file__).resolve().parent / "elon" / folder
     caption = (d / "caption.html").read_text(encoding="utf-8").strip()
     pdfs = sorted(d.glob("*.pdf"))
+    slides = sorted(d.glob("slayd_*.jpg"))
     if not s.bot_token:
         raise SystemExit("TELEGRAM_BOT_TOKEN kerak (GitHub Secrets)")
     tg = TelegramAPI(s.bot_token)
@@ -287,6 +288,8 @@ async def run_announce(s: Settings, folder: str) -> None:
             thumb = d / "thumb.jpg"
             m = await tg.send_document(s.channel, pdfs[0].read_bytes(), pdfs[0].name, caption,
                                        thumb.read_bytes() if thumb.exists() else None)
+        elif slides:
+            m = (await tg.send_album(s.channel, [f.read_bytes() for f in slides], caption))[0]
         else:
             m = await tg.send_photo(s.channel, (d / "post.jpg").read_bytes(), caption)
         print(f"Kanalga chiqdi: {d.name} → {s.channel} (xabar {m['message_id']})")
